@@ -1,1 +1,190 @@
-Welcome to the ZeltaLib wiki!
+Under construction.
+
+# Introduction
+
+I started writing ZeltaLib back in 2014 to handle scenes and resources in my SFML projects more easily. I've progressively improved the library and I want to share it with the community.
+
+In this "Getting started" I want to show you some of the features of the library. I assume that you know some of SFML and C++ and you are familiar with some game development concepts.
+
+ZeltaLib is consists of some modules (Core, IA, Math, TileEngine). Most of them are very basic. In this guide I'll cover the Core module.
+
+# Installing ZeltaLib
+
+# Creating a scene
+
+Scenes are the most basic feature of ZeltaLib. Games can be composed of several scenes, e.g.: the main menu scene, the credits scene, the *actual* game scene, etc.
+
+You can define your own scenes by inheriting from zt::Scene and you'll use the zt::SceneManager to manage them.
+
+This is the basic structure of a scene:
+
+Scenes contains, among others, three important methods that you'll want to override:
+
+- `manageEvents()`: you should put you event handling code here.
+- `logic()`: you should put your logic here (e.g.: moving the enemies)
+- `render()`: here you draw thing into the screen.
+
+**Note:** ZeltaLib does not prohibit putting logic into `manageEvents()` nor handling the events in the `logic()` method. You can do it but you shouldn't.
+
+Note that `manageEvents()` and `logic()` receives the delta time as parameter. The delta time is the time it took the system to run the last iteration of the game loop. That number allows you to move things accordingly with the speed of the computer where you're running the game. It's measured in seconds.
+
+We can have several scenes in our game. The `SceneManager` class will allow us to manage them. That class manages the game loop that will indirectly call our `manageEvents()`, `logic()` and `render()` methods.
+
+Scenes have a state. There are three posible states: inactive, active and paused.
+
+- **Inactive**: this is the default state. When a scene is inactive its `manageEvents()`, `logic()` and `draw()` methods won't be called from the game loop.
+- **Active**: the three methods are called.
+- **Paused**: is halfway between inactive and active. When the scene is paused its `manageEvents()` and `logic()` methods won't be called but the `render()` method *will*. This may help you to implement an paused in-game menu: you could have two scenes, one for the game and other for the in-game menu. When the player pauses the game you just set the game scene to paused and the menu to active.
+
+This is the default behaviour of the states. If you need a different one you can simply override the `advanceTime(float)` method on your scene. Look at the current implementation in `Core/Scene.cpp` to see how.
+
+**Note:** as you can guess, the advanceTime() method in the scene is called from the game loop which is in the scene manager.
+
+Let's create a very basic game to show how these two classes fit together.
+In our game we'll have a basket that we'll horizontally move using the left and right arrow keys. Apples will fall from the top of the window and we will have to catch them with the basket.
+
+Let's see the `GameScene` class:
+
+[COMPLETE]
+
+From the main.cpp we'll instanciate the `zt::SceneManager` and our `GameScene`. Then we'll add the scene to the scene manager and run the game loop:
+
+[COMPLETE]
+
+# Loading resources
+
+## The ResourceManager
+
+A resource manager stores certain type of resource (e.g.: `sf::Texture`, `sf::SoundBuffer`). Each resource in the manager must have a unique name within it that will allow you to manage it easily.
+
+ZeltaLib defines three resource managers by default:
+
+|Class name   | Name  | Contains  |
+|---|---|---|
+| `zt::TextureManager`  | texture  |`sf::Texture`   |
+| `zt::SoundBufferManager`  | sound  |`sf::SoundBuffer`   |
+| `zt::FontManager`  | font  |`sf::Font`   |
+
+All these resource managers inherit from `zt::ResourceManager`, so they have a common interface:
+
+- resourceManager.get("name") or resourceManager["name"] returns a resource. If it does not exist, a zt::ResourceNotFoundException is thrown.
+- loadFromFile("name", "filename"): loads a resource from a file. The resource will be called *name*.
+- loadFromMemory("name", pointerToData, sizeOfData): similar to loadFromFile() but it loads from the memory.
+
+> Under the hood, loadFromFile() and loadFromMemory() just call their SFML's homonym methods and adds the loaded resource to a std::map.
+
+In the previous section we loaded our resources in the SFML way. We are going to modify that code to use zt::ResourceManager.
+
+[COMPLETE]
+
+**Important:** you must guarantee that your ResourceManager doesn't get destroyed as long as its resources are beeing used. For example, if your zt::TextureManager contains a texture that is being used by a sf::Sprite, the manager should be alive as long as the sprite needs. That's because SFML sf::Sprite keeps a pointer to the resource.
+
+## Loading from a resource file
+
+Loading files from the source code works but doing it from a resource file is more convenient.
+The resource file defines the name of the resource and its path. Then, from our code, we use the ResourceProvider to load that file.
+
+So let's improve our previous example. Instead of loading from the code we are going to write this resources file:
+
+*resources.res*
+
+    load texture background              images/BG.png
+    load texture background_thunder      images/BG2.png
+
+**Note:** we must write the name of the manager (texture, sound or font) just after the `load` keyword so that ZeltaLib can know to which manager should load the resource.
+
+From our code, we are going create a ResourceProvider and load resources.res:
+
+    ResourceProvider loader;
+    loader.load("resources.res").into(textureManager, soundManager, fontManager);
+
+The into() method is the one which actually performs the load, it also defines to which resource managers the resources will be loaded. The method gets a variable number of resource managers. In the example we pass our three default managers. If you are not using all of them you don't have to pass it.
+
+With those few lines of code we can have all our resources loaded.
+
+**Important:** do not call the into() method more than one time on the same ResourceProvider, it's not supportent now. You can have more than one ResourceProvider, though.
+
+## On-demand resource loading
+
+When we execute `loader.load("resources.res").into(textureManager, soundManager, fotManager)`, *all* the resources defined in the file are loaded.
+For small projects this can be fine but sometimes we want our files to be loaded only when they are requested. That is the on-demand loading.
+
+Enabling it is pretty straighforward: just call the onDemand() method in 
+your resource provider:
+
+    ResourceProvider loader;
+    loader.load("resources.res").onDemand().into(textureManager, soundManager, fontManager);
+
+Now, the resources.res file is read and interpreted but its files are not loaded. Each of its files will be independently loaded when we ask the resource manager for them. For example:
+
+    doSomething(textureManager["someResource"]); // someResource is loaded now.
+
+**Important:** ResourceManager just contains resources and knows *how* to load them but it does not know *where* to load them from. That is the ResourceProvider's task. That means that when we use the on-demand loading we must keep the ResourceProvider object alive because the resource managers will ask it to load files.
+
+**Important:** when using on-demand loading, resource managers keep a pointer just to *one* ResourceProvider. That means that you should not load to the same resource manager from different resource providers.
+
+## Packaging you assets
+
+The assets packaging tool allows you to put all your game assets in a file so they will be a little bit more safe from users modifications. Think of a package like a ZIP file. ZeltaLib packages does not support compression yet, though. It uses a simple custom format called ZeltaLib Package (ZPKG).
+
+Lets store our data directory in a package. We could do it programtically with the Package class but it's easier with the command line interface:
+
+[COMPLETE]
+
+Now that we have our ZPKG file let's see how to load our resources from there using the ResourceProvider:
+
+    ResourceProvider loader;
+    loader.load("resources.res").onDemand().fromPackage("assets.zpkg").into(textureManager, soundManager, fontManager);
+
+Pretty easy.
+
+**Note:** the resources file must be outside the package. ZeltaLib does not support loading that file from the there yet.
+
+**Note:** the opposite thing to loading from a package is loading from the file system which is the default behaviour. You can explicitly set it by calling `loader.load("resources.res").onDemand().fromFileSystem().into(textureManager, soundManager, fontManager);`
+
+# Other features
+
+## The Application class
+
+Some developers prefer using an Application class to start writing their code instead of putting it in the main function. Then they just create an instance of the Application class in the main function.
+
+If you like that, consider inheriting from zt::Application. It does not do anything special. It has two constructors: the default constructor and another one which receives the command line parameters (int argc, char** argv). You can get those parameters using the getArguments() method.
+
+You'll have to implement the run() method.
+
+This is a possible implementation:
+
+    class App : public zt::Application {
+        public:
+        App(int argc, char** argv) : zt::Application(argc, argv) {
+            // This may be a good place to initialize your
+            // scenes or even your resources.
+    
+            sceneManager.add(gameScene);
+            sceneManager.switchTo("GameScene");
+            
+        }
+    
+        int run() {
+            sceneManager.manage();
+            return 0;
+        }
+    
+        private:
+        zt::SceneManager sceneManager;
+        zt::GameScene gameScene;
+    };
+
+    int main(int argc, char** argv) {
+        App app(argc, argv);
+        return app.run();
+    }
+
+
+## Time handling
+
+ZeltaLib defines the zt::Clock. It inherits from sf::Clock but adds the `pause()` and `resume()` methods.
+
+## Logs
+
+ZeltaLib can help you to create logs. You can log to a file or to the console through zt::FileLog and zt::ConsoleLog. Both classes share the same interface.
