@@ -126,8 +126,6 @@ Now, the resources.res file is read and interpreted but its files are not loaded
 
 **Important:** ResourceManager just contains resources and knows *how* to load them but it does not know *where* to load them from. That is the ResourceProvider's task. That means that when we use the on-demand loading we must keep the ResourceProvider object alive because the resource managers will ask it to load files.
 
-**Important:** when using on-demand loading, resource managers keep a pointer just to *one* ResourceProvider. That means that you should not load to the same resource manager from different resource providers.
-
 ## Packaging you assets
 
 The assets packaging tool allows you to put all your game assets in a file so they will be a little bit more safe from users modifications. Think of a package like a ZIP file. ZeltaLib packages does not support compression yet, though. It uses a simple custom format called ZeltaLib Package (ZPKG).
@@ -143,7 +141,7 @@ Now that we have our ZPKG file let's see how to load our resources from there us
 
 Pretty easy.
 
-**Note:** the resources file must be outside the package. ZeltaLib does not support loading that file from the there yet.
+**Important:** the resources file must be outside the package. ZeltaLib does not support loading that file from the there yet.
 
 **Note:** the opposite thing to loading from a package is loading from the file system which is the default behaviour. You can explicitly set it by calling `loader.load("resources.res").onDemand().fromFileSystem().into(textureManager, soundManager, fontManager);`
 
