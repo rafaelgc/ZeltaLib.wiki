@@ -11,7 +11,7 @@ ZeltaLib is consists of some modules (Core, IA, Math, TileEngine). Most of them 
 # Installing ZeltaLib
 
 # Creating a scene
-
+## Scene class
 Scenes are the most basic feature of ZeltaLib. Games can be composed of several scenes, e.g.: the main menu scene, the credits scene, the *actual* game scene, etc.
 
 You can define your own scenes by inheriting from zt::Scene and you'll use the zt::SceneManager to manage them.
@@ -20,13 +20,17 @@ This is the basic structure of a scene:
 
 Scenes contains, among others, three important methods that you'll want to override:
 
-- `manageEvents()`: you should put you event handling code here.
+- `manageEvents(float deltaTime, std::queue<sf::Event>& events)`: you should put you event handling code here.
 - `logic()`: you should put your logic here (e.g.: moving the enemies)
 - `render()`: here you draw thing into the screen.
 
 **Note:** ZeltaLib does not prohibit putting logic into `manageEvents()` nor handling the events in the `logic()` method. You can do it but you shouldn't.
 
 Note that `manageEvents()` and `logic()` receives the delta time as parameter. The delta time is the time it took the system to run the last iteration of the game loop. That number allows you to move things accordingly with the speed of the computer where you're running the game. It's measured in seconds.
+
+`manageEvents()` also receives a `std::queue<sf::Event>` which is a copy of the event queue given by SFML. Why don't we call window.pollEvent() to get them? The problem with `pollEvent()` is that if you read the event queue from one scene then it will be empty when you read it from other scene (assuming that you have two scenes active at the same time). The solution to this problem is creating one event queue for each scene so that each one can read the elements without worrying about other scenes.
+
+## SceneManager class
 
 We can have several scenes in our game. The `SceneManager` class will allow us to manage them. That class manages the game loop that will indirectly call our `manageEvents()`, `logic()` and `render()` methods.
 
@@ -142,13 +146,16 @@ Pretty easy.
 
 **Note:** the opposite thing to loading from a package is loading from the file system which is the default behaviour. You can explicitly set it by calling `loader.load("resources.res").onDemand().fromFileSystem().into(textureManager, soundManager, fontManager);`
 
+## Releasing a resource
+If you are no longer using a resource, you can explicitly release them using the `release("resourceName")` method of your resource manager.
+
 # Other features
 
 ## The Application class
 
 Some developers prefer using an Application class to start writing their code instead of putting it in the main function. Then they just create an instance of the Application class in the main function.
 
-If you like that, consider inheriting from zt::Application. It does not do anything special. It has two constructors: the default constructor and another one which receives the command line parameters (int argc, char** argv). You can get those parameters using the getArguments() method.
+If you like that, consider inheriting from zt::Application. It does not do anything special. It has two constructors: the default constructor and another one which receives the command line parameters (`int argc, char** argv`). You can get those parameters using the `getArguments()` method.
 
 You'll have to implement the run() method.
 
@@ -187,4 +194,4 @@ ZeltaLib defines the zt::Clock. It inherits from sf::Clock but adds the `pause()
 
 ## Logs
 
-ZeltaLib can help you to create logs. You can log to a file or to the console through zt::FileLog and zt::ConsoleLog. Both classes share the same interface.
+ZeltaLib can help you to create logs. You can log to a file or to the console through `zt::FileLog` and `zt::ConsoleLog`. Both classes share the same interface.
