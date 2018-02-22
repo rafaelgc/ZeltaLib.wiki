@@ -106,7 +106,7 @@ The into() method is the one which actually performs the load, it also defines t
 
 With those few lines of code we can have all our resources loaded.
 
-**Important:** do not call the into() method more than one time on the same ResourceProvider, it's not supportent now. You can have more than one ResourceProvider, though.
+**Important:** do not call the into() method more than one time on the same ResourceProvider, it's not supported now. You can have more than one ResourceProvider, though.
 
 ## On-demand resource loading
 
