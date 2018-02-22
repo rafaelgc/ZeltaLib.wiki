@@ -106,7 +106,8 @@ The into() method is the one which actually performs the load, it also defines t
 
 With those few lines of code we can have all our resources loaded.
 
-**Important:** do not call the into() method more than one time on the same ResourceProvider, it's not supported now. You can have more than one ResourceProvider, though.
+**Important:** after creating an instance of a ResourceProvider make sure you don't configure it more than once. That means that if you've already called .load(...) or .fromPackage(...) or .into(...) **don't call those methods again**.
+You can have more than one ResourceProvider, though.
 
 ## On-demand resource loading
 
