@@ -16,13 +16,14 @@ Scenes are the most basic feature of ZeltaLib. Games can be composed of several 
 
 You can define your own scenes by inheriting from zt::Scene and you'll use the zt::SceneManager to manage them.
 
-This is the basic structure of a scene:
+This is the basic structure of a scene (it's the first example in the examples folder):
 
     class GameScene : public zt::Scene {
     	public:
     	// Note that zt::Scene constructor needs a scene name and a reference to
     	// the scene manager.
-    	GameScene(zt::SceneManager& sceneManager) : zt::Scene("GameScene", sceneManager) {
+    	GameScene(zt::SceneManager& sceneManager) : 
+		zt::Scene("GameScene", sceneManager) {
     	}
     	void manageEvents(float deltaTime, std::queue<sf::Event>& events) {
     		// EVENT HANDLING METHOD //
