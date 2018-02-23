@@ -18,6 +18,44 @@ You can define your own scenes by inheriting from zt::Scene and you'll use the z
 
 This is the basic structure of a scene:
 
+    class GameScene : public zt::Scene {
+    	public:
+    	// Note that zt::Scene constructor needs a scene name and a reference to
+    	// the scene manager.
+    	GameScene(zt::SceneManager& sceneManager) : zt::Scene("GameScene", sceneManager) {
+    	}
+    	void manageEvents(float deltaTime, std::queue<sf::Event>& events) {
+    		// EVENT HANDLING METHOD //
+    
+    		sf::Event event;
+    		while (!events.empty()) { // While there are events to handle...
+    			// We get the  first event in the queue.
+    			event = events.front();
+    
+    			// This is a helper function that will check if the
+    			// user has closed the window. If so, the game
+    			// will close.
+    			checkIfWindowClosed(event);
+    
+    			// HERE YOU CAN HANDLE MORE EVENTS //
+    
+    			events.pop();
+    		}
+    
+    
+    	}
+    
+    	void logic(float deltaTime) {
+    		// GAME LOGIC //
+    	}
+    
+    	void render() {
+    		// DRAW HERE //
+    	}
+    
+    	private:
+    };
+
 Scenes contains, among others, three important methods that you'll want to override:
 
 - `manageEvents(float deltaTime, std::queue<sf::Event>& events)`: you should put you event handling code here.
