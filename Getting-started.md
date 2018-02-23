@@ -83,13 +83,13 @@ This is the default behaviour of the states. If you need a different one you can
 
 **Note:** as you can guess, the advanceTime() method in the scene is called from the game loop which is in the scene manager.
 
-Let's create a very basic game to show how these two classes fit together.
-In our game we'll have a basket that we'll horizontally move using the left and right arrow keys. Apples will fall from the top of the window and we will have to catch them with the basket.
+## Basic game
+
+Let's create a very basic game to show how these two classes, `zt::Scene` and `zt::SceneManager`, fit together.
+In our game we'll have a basket that we'll horizontally move using the left and right arrow keys. Apples will fall from the top of the window and we will have to catch them with the basket:
 
 Let's see the `GameScene` class:
-
 [COMPLETE]
-
 From the main.cpp we'll instanciate the `zt::SceneManager` and our `GameScene`. Then we'll add the scene to the scene manager and run the game loop:
 
 [COMPLETE]
