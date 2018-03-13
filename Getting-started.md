@@ -67,7 +67,7 @@ Scenes contains, among others, three important methods that you'll want to overr
 
 Note that `manageEvents()` and `logic()` receives the delta time as parameter. The delta time is the time it took the system to run the last iteration of the game loop. That number allows you to move things accordingly with the speed of the computer where you're running the game. It's measured in seconds.
 
-`manageEvents()` also receives a `std::queue<sf::Event>` which is a copy of the event queue given by SFML. Why don't we call window.pollEvent() to get them? The problem with `pollEvent()` is that if you read the event queue from one scene then it will be empty when you read it from other scene (assuming that you have two scenes active at the same time). The solution to this problem is creating one event queue for each scene so that each one can read the elements without worrying about other scenes.
+`manageEvents()` also receives a `std::queue<sf::Event>` which is a copy of the event queue given by SFML. Why don't we call `window.pollEvent()` to get them? The problem with `pollEvent()` is that if you read the event queue from one scene then it will be empty when you read it from other scene (assuming that you have two scenes active at the same time). The solution to this problem is creating one event queue for each scene so that each one can read the elements without worrying about other scenes.
 
 ## SceneManager class
 
@@ -81,7 +81,10 @@ Scenes have a state. There are three posible states: inactive, active and paused
 
 This is the default behaviour of the states. If you need a different one you can simply override the `advanceTime(float)` method on your scene. Look at the current implementation in `Core/Scene.cpp` to see how.
 
+If you want to change the state of a scene you have to do it through the `SceneManager`. The most useful method is `sceneManager.switchTo("sceneName")` which will deactivate all active scenes and will activate "sceneName".
+
 **Note:** as you can guess, the advanceTime() method in the scene is called from the game loop which is in the scene manager.
+
 
 ## Basic game
 
@@ -207,8 +210,25 @@ class GameScene : public zt::Scene {
 
 From the main.cpp we'll instanciate the `zt::SceneManager` and our `GameScene`. Then we'll add the scene to the scene manager and run the game loop:
 
-[COMPLETE]
+```cpp
+int main() {
+	sf::RenderWindow window;
 
+	window.create(sf::VideoMode(600, 800), "ex1-game-v1");
+
+	zt::SceneManager sceneManager(window);
+	GameScene gameScene(sceneManager);
+	
+	sceneManager.addScene(gameScene);
+	// switchTo() activates the scene especified
+	// and deactivates the others.
+	sceneManager.switchTo("GameScene");
+	
+	// The manage method contains the gameloop.
+	sceneManager.manage();
+	return 0;
+}
+```
 # Loading resources
 
 ## The ResourceManager
