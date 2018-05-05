@@ -8,15 +8,13 @@ In this "Getting started" I want to show you some of the features of the library
 
 ZeltaLib is consists of some modules (Core, IA, Math, TileEngine). Most of them are very basic. In this guide I'll cover the Core module.
 
-# Installing ZeltaLib
-
 # Creating a scene
 ## Scene class
 Scenes are the most basic feature of ZeltaLib. Games can be composed of several scenes, e.g.: the main menu scene, the credits scene, the *actual* game scene, etc.
 
 You can define your own scenes by inheriting from zt::Scene and you'll use the zt::SceneManager to manage them.
 
-This is the basic structure of a scene (it's the first example in the examples folder):
+This is the basic structure of a scene (you can see it in the *examples/ex1-basic-scene* folder):
 ```cpp
 class GameScene : public zt::Scene {
     public:
@@ -241,17 +239,17 @@ ZeltaLib defines three resource managers by default:
 
 All these resource managers inherit from `zt::ResourceManager`, so they have a common interface:
 
-- resourceManager.get("name") or resourceManager["name"] returns a resource. If it does not exist, a zt::ResourceNotFoundException is thrown.
-- loadFromFile("name", "filename"): loads a resource from a file. The resource will be called *name*.
-- loadFromMemory("name", pointerToData, sizeOfData): similar to loadFromFile() but it loads from the memory.
+- `resourceManager.get("name")` or `resourceManager["name"]` returns a resource. If it does not exist, a `zt::ResourceNotFoundException` is thrown.
+- `loadFromFile("name", "filename")`: loads a resource from a file. The resource will be called *name*.
+- `loadFromMemory("name", pointerToData, sizeOfData)`: similar to `loadFromFile()` but it loads from the memory.
 
-> Under the hood, loadFromFile() and loadFromMemory() just call their SFML's homonym methods and adds the loaded resource to a std::map.
+> Under the hood, loadFromFile() and loadFromMemory() just call their SFML's homonym methods and adds the loaded resource to a `std::map`.
 
-In the previous section we loaded our resources in the SFML way. We are going to modify that code to use zt::ResourceManager.
+In the previous section we loaded our resources in the SFML way. We are going to modify that code to use `zt::ResourceManager`.
 
 [COMPLETE]
 
-**Important:** you must guarantee that your ResourceManager doesn't get destroyed as long as its resources are beeing used. For example, if your zt::TextureManager contains a texture that is being used by a sf::Sprite, the manager should be alive as long as the sprite needs. That's because SFML sf::Sprite keeps a pointer to the resource.
+**Important:** you must guarantee that your `zt::ResourceManager` doesn't get destroyed as long as its resources are beeing used. For example, if your `zt::TextureManager` contains a texture that is being used by a `sf::Sprite`, the manager should be alive as long as the sprite needs. That's because SFML `sf::Sprite` keeps a pointer to the resource.
 
 ## Loading from a resource file
 
@@ -272,12 +270,10 @@ From our code, we are going create a ResourceProvider and load resources.res:
     ResourceProvider loader;
     loader.load("resources.res").into(textureManager, soundManager, fontManager);
 
-The into() method is the one which actually performs the load, it also defines to which resource managers the resources will be loaded. The method gets a variable number of resource managers. In the example we pass our three default managers. If you are not using all of them you don't have to pass it.
+The `into()` method is the one which actually performs the load, it also defines to which resource managers the resources will be loaded. The method gets a **variable** number of resource managers. In the example we pass our three default managers. If you are not using all of them you don't have to pass it.
 
 With those few lines of code we can have all our resources loaded.
 
-**Important:** after creating an instance of a ResourceProvider make sure you don't configure it more than once. That means that if you've already called .load(...) or .fromPackage(...) or .into(...) **don't call those methods again**.
-You can have more than one ResourceProvider, though.
 
 ## On-demand resource loading
 
@@ -287,12 +283,16 @@ For small projects this can be fine but sometimes we want our files to be loaded
 Enabling it is pretty straighforward: just call the onDemand() method in 
 your resource provider:
 
-    ResourceProvider loader;
-    loader.load("resources.res").onDemand().into(textureManager, soundManager, fontManager);
+```cpp
+ResourceProvider loader;
+loader.load("resources.res").onDemand().into(textureManager, soundManager, fontManager);
+```
 
 Now, the resources.res file is read and interpreted but its files are not loaded. Each of its files will be independently loaded when we ask the resource manager for them. For example:
 
-    doSomething(textureManager["someResource"]); // someResource is loaded now.
+```cpp
+doSomething(textureManager["someResource"]); // someResource is loaded now.
+```
 
 **Important:** ResourceManager just contains resources and knows *how* to load them but it does not know *where* to load them from. That is the ResourceProvider's task. That means that when we use the on-demand loading we must keep the ResourceProvider object alive because the resource managers will ask it to load files.
 
@@ -305,10 +305,10 @@ Lets store our data directory in a package. We could do it programtically with t
 [COMPLETE]
 
 Now that we have our ZPKG file let's see how to load our resources from there using the ResourceProvider:
-
-    ResourceProvider loader;
-    loader.load("resources.res").onDemand().fromPackage("assets.zpkg").into(textureManager, soundManager, fontManager);
-
+```cpp
+ResourceProvider loader;
+loader.load("resources.res").onDemand().fromPackage("assets.zpkg").into(textureManager, soundManager, fontManager);
+```
 Pretty easy.
 
 **Important:** the resources file must be outside the package. ZeltaLib does not support loading that file from the there yet.
@@ -317,6 +317,32 @@ Pretty easy.
 
 ## Releasing a resource
 If you are no longer using a resource, you can explicitly release them using the `release("resourceName")` method of your resource manager.
+
+## A note about ResourceProvider
+
+This features are **not suported** by `zt::ResourceProvider`:
+
+ - loading from more than one resource file.
+ - loading from more than one package.
+ - loading from the filesystem **and** from a package.
+ - loading on-demand **and** instantly.
+
+So, for example, avoid doing things like this:
+
+```cpp
+zt::ResourceProvider loader;
+loader.load("resources.res").onDemand().fromFileSystem().load("resource2.res").now().fromPackage("package.zpkg").into(textureManager);
+```
+
+Instead, you can use more than one provider:
+
+```cpp
+zt::ResourceProvider loader1;
+loader1.load("resources.res").onDemand().fromFileSystem().into(textureManager);
+
+zt::ResourceProvider loader2;
+loader2.load("resource2.res").now().fromPackage("package.zpkg").into(textureManager);
+```
 
 # Other features
 
@@ -330,36 +356,39 @@ You'll have to implement the run() method.
 
 This is a possible implementation:
 
-    class App : public zt::Application {
-        public:
-        App(int argc, char** argv) : zt::Application(argc, argv) {
-            // This may be a good place to initialize your
-            // scenes or even your resources.
-    
-            sceneManager.add(gameScene);
-            sceneManager.switchTo("GameScene");
-            
-        }
-    
-        int run() {
-            sceneManager.manage();
-            return 0;
-        }
-    
-        private:
-        zt::SceneManager sceneManager;
-        zt::GameScene gameScene;
-    };
+```cpp
 
-    int main(int argc, char** argv) {
-        App app(argc, argv);
-        return app.run();
+class App : public zt::Application {
+    public:
+    App(int argc, char** argv) : zt::Application(argc, argv) {
+        // This may be a good place to initialize your
+        // scenes or even your resources.
+
+        sceneManager.add(gameScene);
+        sceneManager.switchTo("GameScene");
     }
 
+    int run() {
+        sceneManager.manage();
+        return 0;
+    }
+
+    private:
+    zt::SceneManager sceneManager;
+    zt::GameScene gameScene;
+};
+
+int main(int argc, char** argv) {
+    App app(argc, argv);
+    return app.run();
+}
+```
 
 ## Time handling
 
-ZeltaLib defines the zt::Clock. It inherits from sf::Clock but adds the `pause()` and `resume()` methods.
+ZeltaLib defines the `zt::Clock`. It inherits from `sf::Clock` but adds the `pause()` and `resume()` methods.
+
+You have algo a `zt::NestableClock` which is, essentially, a `zt::Clock` that can have child clocks. When a parent clock is paused, all its children will be paused, when it's resumed, all its children will be resumed. All scenes have a `zt::NestableClock` which is called *master clock* and you can get it by calling `zt::Scene::getMasterClock()`.
 
 ## Logs
 
