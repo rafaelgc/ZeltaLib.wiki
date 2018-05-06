@@ -247,32 +247,78 @@ All these resource managers inherit from `zt::ResourceManager`, so they have a c
 
 In the previous section we loaded our resources in the SFML way. We are going to modify that code to use `zt::ResourceManager`.
 
-[COMPLETE]
+We just neet to do some little changes over the previous example.
+
+First, we'll be using the zt::TextureManager to store our textures, so let's include the header:
+
+```cpp
+#include <Zelta/Core/TextureManager.hpp>
+```
+
+Now, instead of having a sf::Texture for the apple and for the basket we instantiate the resource manager in our scene:
+```cpp
+...
+private:
+zt::TextureManager textureManager; // Put this instead of sf::Texture.
+sf::Sprite basket;
+sf::Clock generationClock;
+
+std::list<sf::Sprite> apples;
+```
+
+Then, in the constructor we loat into the resource manager and we get the textures from it:
+```cpp
+GameScene(zt::SceneManager& sceneManager) : zt::Scene("GameScene", sceneManager) {
+	textureManager.loadFromFile("apple", "assets/apple.png");
+	textureManager.loadFromFile("basket", "assets/basket.png");
+
+	basket.setTexture(textureManager["basket"]); // Note this.
+
+	basket.setScale(0.3, 0.3);
+	basket.setPosition(0, 800 - 100/* - apple.getLocalBounds().height*/);
+}
+```
+
+You can see the whole code in the `examples/ex3-game-v2-basic-resource-management` folder.
 
 **Important:** you must guarantee that your `zt::ResourceManager` doesn't get destroyed as long as its resources are beeing used. For example, if your `zt::TextureManager` contains a texture that is being used by a `sf::Sprite`, the manager should be alive as long as the sprite needs. That's because SFML `sf::Sprite` keeps a pointer to the resource.
+
+At this point you may be asking if using the resource manager does really help. Effectively, using it in such a simple scenario does not make much sense but in the next examples we will see its power.
 
 ## Loading from a resource file
 
 Loading files from the source code works but doing it from a resource file is more convenient.
-The resource file defines the name of the resource and its path. Then, from our code, we use the ResourceProvider to load that file.
+The resource file defines the name of the resource and its path. Then, from our code, we use the `zt::ResourceProvider` to load that file.
 
 So let's improve our previous example. Instead of loading from the code we are going to write this resources file:
 
-*resources.res*
-
-    load texture background              images/BG.png
-    load texture background_thunder      images/BG2.png
+*resources.res:*
+```
+load texture apple  assets/apple.png
+load texture basket assets/basket.png
+```
 
 **Note:** we must write the name of the manager (texture, sound or font) just after the `load` keyword so that ZeltaLib can know to which manager should load the resource.
 
-From our code, we are going create a ResourceProvider and load resources.res:
+In our code we have to include the new header:
+```cpp
+#include <Zelta/Core/ResourceProvider.hpp>
+```
 
-    ResourceProvider loader;
-    loader.load("resources.res").into(textureManager, soundManager, fontManager);
+Finally, we are going create a `zt::ResourceProvider` and load `resources.res`:
+
+```cpp
+ResourceProvider loader;
+loader.load("resources.res").into(textureManager, soundManager, fontManager);
+```
+
+Note that we no longer need to call the textureManager.loadFromFile(...) method. That is done by the `zt::ResourceProvider`.
 
 The `into()` method is the one which actually performs the load, it also defines to which resource managers the resources will be loaded. The method gets a **variable** number of resource managers. In the example we pass our three default managers. If you are not using all of them you don't have to pass it.
 
 With those few lines of code we can have all our resources loaded.
+
+You can see the whole code in the `examples/ex4-game-v3-resource-file` folder.
 
 
 ## On-demand resource loading
