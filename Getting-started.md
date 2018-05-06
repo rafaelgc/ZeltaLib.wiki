@@ -12,7 +12,7 @@ Scenes are the most basic feature of ZeltaLib. Games can be composed of several 
 
 You can define your own scenes by inheriting from zt::Scene and you'll use the zt::SceneManager to manage them.
 
-This is the basic structure of a scene (you can see it in the *examples/ex1-basic-scene* folder):
+This is the basic structure of a scene (you can see it in the *examples/core/ex1-basic-scene* folder):
 ```cpp
 class GameScene : public zt::Scene {
     public:
@@ -277,7 +277,7 @@ GameScene(zt::SceneManager& sceneManager) : zt::Scene("GameScene", sceneManager)
 }
 ```
 
-You can see the whole code in the `examples/ex3-game-v2-basic-resource-management` folder.
+You can see the whole code in the `examples/core/ex3-game-v2-basic-resource-management` folder.
 
 **Important:** you must guarantee that your `zt::ResourceManager` doesn't get destroyed as long as its resources are beeing used. For example, if your `zt::TextureManager` contains a texture that is being used by a `sf::Sprite`, the manager should be alive as long as the sprite needs. That's because SFML `sf::Sprite` keeps a pointer to the resource.
 
@@ -316,7 +316,7 @@ The `into()` method is the one which actually performs the load, it also defines
 
 With those few lines of code we can have all our resources loaded.
 
-You can see the whole code in the `examples/ex4-game-v3-resource-file` folder.
+You can see the whole code in the `examples/core/ex4-game-v3-resource-file` folder.
 
 
 ## On-demand resource loading
@@ -344,7 +344,7 @@ doSomething(textureManager["someResource"]); // someResource is loaded now.
 
 The assets packaging tool allows you to put all your game assets in a file so they will be a little bit more safe from users modifications. Think of a package like a ZIP file. ZeltaLib packages does not support compression yet, though. It uses a simple custom format called ZeltaLib Package (ZPKG).
 
-Lets store our `assets` directory in a package. We could do it programtically with the Package class but it's easier with the command line interface (I assume that you've copiled the CLI and its in your projects folder):
+Lets store our `assets` directory in a package. We could do it programtically with the Package class but it's easier with the command line interface (I assume that you've compiled the CLI and its in your projects folder):
 
 1. Create an empty package:
 ```
@@ -360,7 +360,7 @@ Now that we have our ZPKG file let's see how to load our resources from there us
 zt::ResourceProvider loader;
 loader.load("resources.res").onDemand().fromPackage("assets.zpkg").into(textureManager);
 ```
-Pretty easy. You have the code in the `examples/ex4-game-v4-packaging` folder.
+Pretty easy. You have the code in the `examples/core/ex4-game-v4-packaging` folder.
 
 **Important:** the resources file must be **outside the package**. ZeltaLib does not support loading that file from there yet.
 
