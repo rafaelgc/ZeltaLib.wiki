@@ -308,11 +308,11 @@ In our code we have to include the new header:
 Finally, we are going create a `zt::ResourceProvider` and load `resources.res`:
 
 ```cpp
-ResourceProvider loader;
-loader.load("resources.res").into(textureManager, soundManager, fontManager);
+zt::ResourceProvider loader;
+loader.load("resources.res").into(textureManager);
 ```
 
-Note that we no longer need to call the textureManager.loadFromFile(...) method. That is done by the `zt::ResourceProvider`.
+Note that we no longer need to call the `textureManager.loadFromFile(...)` method. That is done by the `zt::ResourceProvider`.
 
 The `into()` method is the one which actually performs the load, it also defines to which resource managers the resources will be loaded. The method gets a **variable** number of resource managers. In the example we pass our three default managers. If you are not using all of them you don't have to pass it.
 
@@ -346,18 +346,25 @@ doSomething(textureManager["someResource"]); // someResource is loaded now.
 
 The assets packaging tool allows you to put all your game assets in a file so they will be a little bit more safe from users modifications. Think of a package like a ZIP file. ZeltaLib packages does not support compression yet, though. It uses a simple custom format called ZeltaLib Package (ZPKG).
 
-Lets store our data directory in a package. We could do it programtically with the Package class but it's easier with the command line interface:
+Lets store our `assets` directory in a package. We could do it programtically with the Package class but it's easier with the command line interface (I assume that you've copiled the CLI and its in your projects folder):
 
-[COMPLETE]
+1. Create an empty package:
+```
+./zelta package:create assets.zpkg
+```
+2. Add the assets directory to it:
+```
+./zelta package:add-directory assets.zpkg assets
+```
 
 Now that we have our ZPKG file let's see how to load our resources from there using the ResourceProvider:
 ```cpp
-ResourceProvider loader;
-loader.load("resources.res").onDemand().fromPackage("assets.zpkg").into(textureManager, soundManager, fontManager);
+zt::ResourceProvider loader;
+loader.load("resources.res").onDemand().fromPackage("assets.zpkg").into(textureManager);
 ```
-Pretty easy.
+Pretty easy. You have the code in the `examples/ex4-game-v4-packaging` folder.
 
-**Important:** the resources file must be outside the package. ZeltaLib does not support loading that file from the there yet.
+**Important:** the resources file must be **outside the package**. ZeltaLib does not support loading that file from there yet.
 
 **Note:** the opposite thing to loading from a package is loading from the file system which is the default behaviour. You can explicitly set it by calling `loader.load("resources.res").onDemand().fromFileSystem().into(textureManager, soundManager, fontManager);`
 
@@ -373,7 +380,7 @@ This features are **not suported** by `zt::ResourceProvider`:
  - loading from the filesystem **and** from a package.
  - loading on-demand **and** instantly.
 
-So, for example, avoid doing things like this:
+So, for example, **avoid** doing things like this:
 
 ```cpp
 zt::ResourceProvider loader;
