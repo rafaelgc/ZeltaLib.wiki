@@ -1,5 +1,3 @@
-Under construction.
-
 # Introduction
 
 I started writing ZeltaLib back in 2014 to handle scenes and resources in my SFML projects more easily. I've progressively improved the library and I want to share it with the community.
@@ -379,6 +377,7 @@ This features are **not suported** by `zt::ResourceProvider`:
  - loading from more than one package.
  - loading from the filesystem **and** from a package.
  - loading on-demand **and** instantly.
+ - reading the resources file from a package.
 
 So, for example, **avoid** doing things like this:
 
