@@ -354,17 +354,28 @@ Lets store our `assets` directory in a package. We could do it programtically wi
 ```
 ./zelta package:add-directory assets.zpkg assets
 ```
+3. Add the resources file to the package.
+```
+./zelta package:add resource.res
+```
 
 Now that we have our ZPKG file let's see how to load our resources from there using the ResourceProvider:
 ```cpp
 zt::ResourceProvider loader;
 loader.load("resources.res").onDemand().fromPackage("assets.zpkg").into(textureManager);
 ```
-Pretty easy. You have the code in the `examples/core/ex4-game-v4-packaging` folder.
+Pretty easy. You have the code in the `examples/core/ex5-game-v4-packaging` folder.
 
-**Important:** the resources file must be **outside the package**. ZeltaLib does not support loading that file from there yet.
+**Note:** note that the resources file is loaded from the package. If, for some reason, you want the resources file to be outside the package but you still want to load the resources from it you can pass `false` as the second parameter of `.fromPackge()`:
+```cpp
+zt::ResourceProvider loader;
+loader.load("resources.res").onDemand().fromPackage("assets.zpkg", false).into(textureManager);
+```
 
-**Note:** the opposite thing to loading from a package is loading from the file system which is the default behaviour. You can explicitly set it by calling `loader.load("resources.res").onDemand().fromFileSystem().into(textureManager, soundManager, fontManager);`
+**Note:** the opposite thing to loading from a package is loading from the file system which is the default behaviour. You can explicitly set it by calling `.fromFileSystem()`:
+```cpp
+loader.load("resources.res").onDemand().fromFileSystem().into(textureManager, soundManager, fontManager);
+```
 
 ## Releasing a resource
 If you are no longer using a resource, you can explicitly release them using the `release("resourceName")` method of your resource manager.
