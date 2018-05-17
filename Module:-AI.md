@@ -86,12 +86,80 @@ for (auto& row : map) {
 
 ## Neighborhood in GridGraph
 
+The neighborhood defines to which tiles can you go from a given tile. GridGraph allows you to set two different neighborhood types:
+
+- Four tiles: you can go up, down, left and right.
+
+![Four connected](4-connected.png)
+
+- Eight tiles: you can go up, down, left, right and to the diagonal tiles.
+
+![Four connected](8-connected.png)
+
+You can set the neighborhood by calling `graph.setNeighborhood(zt::GridGraph::Connections::EIGHT);` and `graph.setNeighborhood(zt::GridGraph::Connections::FOUR);`. The default value is `EIGHT`.
+
 # Custom IGraph
 
+If the GridGraph doesn't fit your needs you can implement your custom graph. In particular you'll have to implement your own node type and your own `zt::IGraph`.
+
+## 1. Implementing your own node type
+
+Our graph (our map) is composed of nodes. In our GridGraph example we had a graph with 64 nodes (8x8) in which each node can be connected up to 8 nodes.
+As you can expect, `zt::Pathfinding` algorithm needs to manipulate those nodes and, to do so, it must 'understand' some properties of the nodes. Keep in mind that the algorithm is generic, it knows **nothing** about your nodes: they represent a one-dimesional point? 2-dimensional? Three? No idea.
+
+So, to get to the point, you have to implement a class and define **two operators**:
+
+-Operator **`==`**: this operator must return `true` when two nodes are the same. Given two nodes, how can we check that? This is a trivial question. For example, our GridGraphNodes represent a 2-dimensional point, how can we check two nodes are the same? By comparing their coordinates:
+
+```cpp
+class GridGraphNode {
+    private:
+        int x, y;
+    public:
+        GridGraphNode() : x(-1), y(-1) { }
+        GridGraphNode(int cost, int x, int y) : cost(cost), x(x), y(y) {
+        }
+
+        bool operator==(const GridGraphNode& other) const {
+            return x == other.x && y == other.y; 
+        }
+
+        // More code...
+```
+
+-Operator **`<`**: you may be asking why you have to implement the less than operator. What's its meaning in a node context? In short, zt::Pathfinding use `std::set`s to store your nodes and it forces you to implement that operator. So you have to establish a criterion to order the nodes but the order, by itself, does not represent anything.
+
+So let's establish a criterion to compare two ('this' and 'other') 2-dimensional:
+
+    - If this->x is less than other.x then this node is systematically smaller (`return true`).
+    - If this->x is greater than other.x then this node is systematically bigger (`return false`).
+    - If this->x is equal to other.x then...
+        - If this->y is less than other.y then this node is smaller (`return true`).
+        - If this->y is greater than other.y then this node is bigger (`return false`).
+        - If this->y is equal to other.y then both nodes are equal (this->x == other.x and this->y == other.y). Since this is *not* smaller, we `return false`.
+
+This is could be the implementation:
+
+```cpp
+    bool operator<(const GridGraphNode& other) const {
+        if (x < other.x) return true;
+
+        if (x > other.x) return false;
+        
+        // x == other.x
+        if (y == other.y) return false;
+
+        return y < other.y;
+    }
+```
+
+## 2. Implementing your own IGraph
+
+Thanks to our implementations of the equal and less than operators zt::Pathfinding will understand a little bit about our nodes. But we still have to explain how our graphs are. What nodes can I reach directly from a given one? How hard is it? We have to answer that questions by inheriting from `zt::IGraph`.
 
 `zt::IGraph` declares three methods that you'll have to implement:
 
 
-- `getAdjacents()`: given a point in your map, what other points can you reach in 'one step'?
+- `getAdjacents()`: given a node in your graph, what other points can you reach in 'one step'?
 - `cost()`: given two adjacent points, what is the cost of going from one to another.
 - `estimate()`: given two random points, what is the estimated cost of going from one to another.
